@@ -1,0 +1,128 @@
+Code reached: 16304 bytes in 5468 instructions, 115 functions
+Undecoded 16-bit words (likely WCH XW extension, shown as '.xw?'): 0
+
+Vector table handlers:
+  0x178C  NMI_Handler
+  0x178E  HardFault_Handler
+  0x1C70  TIM1_UP_IRQHandler
+  0x1C82  TIM1_CC_IRQHandler
+  0x29A2  EXTI9_5_IRQHandler
+  0x29BA  TIM2_IRQHandler
+  0x2B02  48 vectors (default handler)
+
+Functions: address name | peripherals | callees
+  0x0000 _start                   |                                | 
+  0x0100 __riscv_save_12          |                                | 
+  0x0108 __riscv_save_10          |                                | 
+  0x0118 __riscv_save_4           |                                | 
+  0x0134 __riscv_save_2           |                                | 
+  0x0168 memset                   |                                | 
+  0x0178 memcpy                   |                                | 
+  0x018E i2c_start                | GPIOA                          | __riscv_save_2, Delay_Us
+  0x01DA i2c_stop                 | GPIOA                          | __riscv_save_2, Delay_Us
+  0x0226 i2c_read_byte            | GPIOA                          | __riscv_save_4, Delay_Us
+  0x02CA i2c_write_byte           | GPIOA                          | __riscv_save_2, Delay_Us
+  0x0344 accel_read_reg           |                                | __riscv_save_4, i2c_start, i2c_stop, i2c_read_byte, i2c_write_byte
+  0x03A0 accel_write_reg          |                                | __riscv_save_2, i2c_start, i2c_stop, i2c_write_byte
+  0x03C4 accel_clear_int          |                                | __riscv_save_2, accel_read_reg
+  0x03E0 accel_int_ths_run        |                                | __riscv_save_2, accel_write_reg, accel_clear_int
+  0x03F8 accel_int_config         |                                | __riscv_save_2, accel_write_reg, accel_int_ths_run
+  0x0426 accel_init               | GPIOA                          | __riscv_save_2, accel_read_reg, accel_write_reg, accel_int_config, GPIO_Init, RCC_APB2PeriphClockCmd
+  0x04EC accel_sleep_config       |                                | __riscv_save_2, accel_write_reg, accel_clear_int
+  0x0516 accel_read_xyz           |                                | __riscv_save_2, accel_read_reg
+  0x0552 led_clear_all            |                                | __riscv_save_2, led_set_pixel
+  0x0576 draw_bitmap              |                                | __riscv_save_4, led_set_pixel
+  0x05B8 love_draw_letter         |                                | 
+  0x05EA love_start               |                                | __riscv_save_2, led_clear_all, love_draw_letter, matrix_start
+  0x0600 love_tick                |                                | __riscv_save_2, led_clear_all, love_draw_letter, matrix_start, Delay_Ms
+  0x064A flip_init                |                                | __riscv_save_10, memset, _IQ24div, _IQ24mpy
+  0x0840 flip_integrate           |                                | __riscv_save_10, _IQ24mpy
+  0x093C flip_push_apart          |                                | __riscv_save_12, memset, _IQ24div, _IQ24mpy, _IQ24sqrt
+  0x0C90 flip_update_density      |                                | __riscv_save_12, memset, _IQ24div, _IQ24mpy
+  0x0E56 flip_transfer_to_grid    |                                | __riscv_save_12, memset, _IQ24div, _IQ24mpy
+  0x1224 flip_solve_incompressibility |                                | __riscv_save_12, memcpy, _IQ24div, _IQ24mpy
+  0x138C flip_transfer_to_particles |                                | __riscv_save_12, _IQ24div, _IQ24mpy
+  0x1742 flip_render              |                                | __riscv_save_4, led_set_pixel
+  0x178C NMI_Handler              |                                | 
+  0x178E HardFault_Handler        | PFIC                           | 
+  0x179E dma_channel_setup        |                                | __riscv_save_2, memset, DMA_DeInit, DMA_Init
+  0x17F6 matrix_dma_disable       |                                | __riscv_save_2, DMA_Cmd, DMA_ClearFlag?
+  0x1886 led_set_pixel            |                                | 
+  0x1972 matrix_init              | PFIC                           | __riscv_save_4, memset, dma_channel_setup, led_set_pixel, DMA_DeInit, DMA_Init, GPIO_Init, RCC_AHBPeriphClockCmd, RCC_APB2PeriphClockCmd, TIM_TimeBaseInit, TIM_ITConfig, TIM_DMACmd, TIM_SetCompare1, TIM_SetCompare2, TIM_SetCompare3, TIM_SetCompare4
+  0x1B5A matrix_start             | PFIC                           | __riscv_save_2, matrix_dma_disable, DMA_Cmd, TIM_Cmd, TIM_ITConfig, TIM_DMACmd, TIM_SetCounter
+  0x1C00 matrix_off               | GPIOB, PFIC                    | __riscv_save_2, matrix_dma_disable, TIM_Cmd, TIM_ITConfig, TIM_DMACmd
+  0x1C70 TIM1_UP_IRQHandler       |                                | TIM_ClearITPendingBit
+  0x1C82 TIM1_CC_IRQHandler       |                                | TIM_ClearITPendingBit
+  0x1C94 activity_reset           |                                | 
+  0x1CBA load_mode                |                                | 
+  0x1CEC heart_particles_init     |                                | __riscv_save_12, activity_reset, __addsf3, __floatunsisf
+  0x1D90 led_clear_all2           |                                | __riscv_save_2, led_set_pixel
+  0x1DB6 heart_render_particles   |                                | __riscv_save_4, led_set_pixel, matrix_start, led_clear_all2, __addsf3, __fixsfsi
+  0x1E3A next_mode                |                                | __riscv_save_2, love_start, flip_init, matrix_init, matrix_start, activity_reset, load_mode, heart_particles_init, FLASH_Unlock, FLASH_Lock, FLASH_ClearFlag, FLASH_ErasePage, FLASH_ProgramWord
+  0x1F2A exti_wake_config         |                                | __riscv_save_2, EXTI_Init, EXTI_ClearITPendingBit, GPIO_Init, GPIO_EXTILineConfig, NVIC_Init, RCC_APB2PeriphClockCmd
+  0x1F9A gpio_all_lowpower        | GPIOA, GPIOB, GPIOC, GPIOD     | __riscv_save_2, RCC_APB2PeriphClockCmd
+  0x1FDE goto_sleep               | PFIC                           | __riscv_save_2, accel_sleep_config, matrix_start, matrix_off, led_clear_all2, exti_wake_config, gpio_all_lowpower, GPIO_PinRemapConfig, PWR_EnterSTOPMode, RCC_APB1PeriphClockCmd, Delay_Ms
+  0x2034 read_accel               |                                | __riscv_save_4, accel_read_xyz, __mulsf3, __fixsfsi, __floatsisf
+  0x2098 main                     | PFIC                           | __riscv_save_12, accel_clear_int, accel_init, love_start, love_tick, flip_init, flip_integrate, flip_push_apart, flip_update_density, flip_transfer_to_grid, flip_solve_incompressibility, flip_transfer_to_particles, flip_render, led_set_pixel, matrix_init, matrix_start, matrix_off, activity_reset, load_mode, heart_particles_init, led_clear_all2, heart_render_particles, next_mode, exti_wake_config, gpio_all_lowpower, goto_sleep, read_accel, SystemCoreClockUpdate, IWDG_ReloadCounter, NVIC_PriorityGroupConfig, NVIC_Init, PWR_EnterSTOPMode, PWR_ClearFlag, RCC_APB1PeriphClockCmd, RCC_GetFlagStatus, RCC_ClearFlag, TIM_TimeBaseInit, TIM_Cmd, TIM_ITConfig, TIM_ClearITPendingBit, Delay_Init, Delay_Ms, USART_Printf_Init, _IQ24toF, __addsf3, __gesf2, __lesf2, __mulsf3, __subsf3, __floatsisf, __floatunsisf
+  0x29A2 EXTI9_5_IRQHandler       |                                | EXTI_GetITStatus, EXTI_ClearITPendingBit
+  0x29BA TIM2_IRQHandler          |                                | TIM_GetITStatus, TIM_ClearITPendingBit
+  0x29DE SystemInit               | EXTEN, RCC                     | 
+  0x2A86 SystemCoreClockUpdate    | EXTEN, RCC                     | 
+  0x2B02 Default_Handler          |                                | 
+  0x2B04 handle_reset             |                                | SystemInit
+  0x2B92 DMA_DeInit               | DMA1                           | 
+  0x2C48 DMA_Init                 |                                | 
+  0x2C80 DMA_Cmd                  |                                | 
+  0x2C94 DMA_ClearFlag?           |                                | 
+  0x2C98 EXTI_Init                | EXTI                           | 
+  0x2CFA EXTI_GetITStatus         | EXTI                           | 
+  0x2D18 EXTI_ClearITPendingBit   | EXTI                           | 
+  0x2D24 FLASH_Unlock             | FLASH                          | 
+  0x2D3E FLASH_Lock               | FLASH                          | 
+  0x2D4C FLASH_ClearFlag          | FLASH                          | 
+  0x2D54 FLASH_GetStatus          | FLASH                          | 
+  0x2D6A FLASH_WaitForLastOperation |                                | __riscv_save_2, FLASH_GetStatus
+  0x2D8E FLASH_ErasePage          | FLASH                          | __riscv_save_2, FLASH_WaitForLastOperation
+  0x2DCA FLASH_ProgramWord        | FLASH                          | __riscv_save_4, FLASH_WaitForLastOperation
+  0x2E1C GPIO_Init                | FLASH                          | 
+  0x2F0A GPIO_PinRemapConfig      | AFIO, FLASH                    | 
+  0x2FE0 GPIO_EXTILineConfig      |                                | 
+  0x300C IWDG_ReloadCounter       | IWDG                           | 
+  0x301A NVIC_PriorityGroupConfig |                                | 
+  0x3020 NVIC_Init                |                                | 
+  0x3084 PWR_EnterSTOPMode        | EXTEN, PWR                     | 
+  0x3110 PWR_ClearFlag            | PWR                            | 
+  0x311E RCC_AHBPeriphClockCmd    | RCC                            | 
+  0x3136 RCC_APB2PeriphClockCmd   | RCC                            | 
+  0x314E RCC_APB1PeriphClockCmd   | RCC                            | 
+  0x3166 RCC_GetFlagStatus        | RCC                            | 
+  0x318C RCC_ClearFlag            | RCC                            | 
+  0x319C TIM_TimeBaseInit         |                                | 
+  0x3206 TIM_Cmd                  |                                | 
+  0x321A TIM_ITConfig             |                                | 
+  0x322C TIM_DMACmd               |                                | 
+  0x3230 TIM_SetCounter           |                                | 
+  0x3234 TIM_SetCompare1          |                                | 
+  0x3238 TIM_SetCompare2          |                                | 
+  0x323C TIM_SetCompare3          |                                | 
+  0x3240 TIM_SetCompare4          |                                | 
+  0x3246 TIM_GetITStatus          |                                | 
+  0x325A TIM_ClearITPendingBit    |                                | 
+  0x3262 Delay_Init               |                                | 
+  0x3288 Delay_Us                 | SysTick                        | 
+  0x32BE Delay_Ms                 | SysTick                        | 
+  0x32F4 USART_Printf_Init        |                                | 
+  0x32F6 _IQ24div                 |                                | _IQ24div_helper
+  0x33FC _IQ24mpy                 |                                | 
+  0x340C _IQ24sqrt                |                                | 
+  0x34B4 _IQ24toF                 |                                | 
+  0x3536 _IQ24div_helper          |                                | 
+  0x3560 __addsf3                 |                                | __clzsi2
+  0x3876 __gesf2                  |                                | 
+  0x38F2 __lesf2                  |                                | 
+  0x396E __mulsf3                 |                                | __clzsi2
+  0x3BA4 __subsf3                 |                                | __clzsi2
+  0x3EC6 __fixsfsi                |                                | 
+  0x3F22 __floatsisf              |                                | __clzsi2
+  0x3FDC __floatunsisf            |                                | __clzsi2
+  0x4078 __clzsi2                 |                                | 

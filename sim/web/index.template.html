@@ -1,0 +1,349 @@
+<title>Key-Chain Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one-screen instrument. The key-chain canvas on the left, a narrow control rail on the right; stacks on phones. */
+:root {
+  --bg: #e9ecf1; --panel: #f7f8fa; --ink: #14161b; --muted: #5d6573; --line: #cfd4dc;
+  --accent: #e0303c; --accent-ink: #ffffff; --ok: #2f9e5b; --warn: #d9822b;
+  --font-head: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Menlo, monospace;
+  --stage: #1b1e25;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1115; --panel: #171a21; --ink: #e8eaef; --muted: #98a0ad; --line: #2a2f39;
+  --accent: #ff4a55; --accent-ink: #14161b; --ok: #4cc47e; --warn: #f0a04b; --stage: #0b0d11; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1115; --panel: #171a21; --ink: #e8eaef; --muted: #98a0ad; --line: #2a2f39;
+  --accent: #ff4a55; --accent-ink: #14161b; --ok: #4cc47e; --warn: #f0a04b; --stage: #0b0d11; color-scheme: dark }
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font-head); }
+.app { min-height: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px;
+  padding-block: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.stage { position: relative; min-width: 0; min-height: 420px; background: var(--stage); border-radius: 14px; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+.stage-note { position: absolute; left: 14px; bottom: 12px; right: 14px; color: #9aa3b2; font: 12px var(--font-mono); pointer-events: none; }
+.rail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+h1 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 2px 0 0; font-size: 13px; }
+.group { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.label { font: 500 11px var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mode { text-align: center; padding: 7px 0; border-radius: 8px; border: 1px solid var(--line); font: 500 12px var(--font-mono); color: var(--muted); }
+.mode.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.meter { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.meter > div { height: 100%; width: 0; background: var(--ok); transition: background-color .3s; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.readout { font: 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.dots { display: flex; gap: 5px; }
+.dots i { width: 12px; height: 12px; border-radius: 3px; background: var(--line); }
+.dots i.on { background: var(--warn); }
+button { font: 500 13px var(--font-head); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+kbd { font: 11px var(--font-mono); color: var(--muted); margin-left: 4px; }
+button.primary kbd { color: inherit; opacity: 0.8; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.slider { display: grid; grid-template-columns: 64px minmax(0, 1fr) 48px; gap: 8px; align-items: center; font-size: 13px; }
+.swatches { display: flex; gap: 8px; }
+.swatch { width: 24px; height: 24px; border-radius: 50%; padding: 0; border: 2px solid transparent; }
+.swatch.on { border-color: var(--ink); }
+.status { font: 12px var(--font-mono); color: var(--muted); min-height: 1.4em; }
+.fine { color: var(--muted); font-size: 12px; margin: 0; }
+label.check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; aspect-ratio: 4 / 5; max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .meter > div { transition: none; } }
+</style>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="view" aria-label="Simulated LED key-chain, drag to turn it"></canvas>
+    <div class="stage-note" id="stageNote">Drag to turn the key-chain · Space shakes it</div>
+  </div>
+
+  <div class="rail">
+    <div>
+      <h1>Key-Chain Simulator</h1>
+      <p class="sub">The firmware's own C code, compiled to WebAssembly, on a simulated CH32V203 board with a 15 × 16 LED matrix.</p>
+    </div>
+
+    <div class="group" aria-live="polite">
+      <span class="label">Mode (a shake goes to the next one)</span>
+      <div class="modes"><div class="mode" id="m1">WATER</div><div class="mode" id="m2">LOVE</div><div class="mode" id="m0">HEART</div><div class="mode" id="m3">SAND</div><div class="mode" id="m4">PONG</div><div class="mode" id="m5">MAZE</div></div>
+      <p class="fine" id="modeHint"></p>
+      <div class="row" style="justify-content: space-between"><span class="label">Sleep timer</span><span class="readout" id="idleText">–</span></div>
+      <div class="meter"><div id="idleBar"></div></div>
+      <div class="row" style="justify-content: space-between"><span class="label">Shake strokes</span><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div></div>
+    </div>
+
+    <div class="group">
+      <span class="label">Handle it</span>
+      <div class="row">
+        <button class="primary" id="shakeBtn">Shake<kbd>Space</kbd></button>
+        <button id="buttonBtn">Press button<kbd>B</kbd></button>
+        <button id="uprightBtn">Upright<kbd>0</kbd></button>
+      </div>
+      <div class="slider"><label for="roll">Turn</label><input type="range" id="roll" min="-180" max="180" step="1" value="0"><span class="readout" id="rollVal">0°</span></div>
+      <div class="slider"><label for="pitch">Lay flat</label><input type="range" id="pitch" min="0" max="90" step="1" value="0"><span class="readout" id="pitchVal">0°</span></div>
+    </div>
+
+    <div class="group">
+      <span class="label">Phone motion sensor</span>
+      <div class="row"><button id="motionBtn">Use phone motion</button><button id="flipBtn" hidden>Flip axes</button></div>
+      <div class="status" id="motionStatus">Open this page in a phone browser to tilt and shake the phone itself.</div>
+    </div>
+
+    <div class="group">
+      <span class="label">LED colour</span>
+      <div class="swatches" id="swatches"></div>
+      <span class="label">Board</span>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="accelChk" checked> Accelerometer fitted</label>
+        <button id="powerBtn">Power cycle</button>
+      </div>
+      <p class="fine">Idle for 10 s (30 s in SAND, PONG and MAZE) and it sleeps (the heart crumbles first). Moving it or the button wakes it. The mode is kept like the board's flash.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const WASM_B64 = "__WASM_BASE64__";
+  const COLORS = [["#ff2a36", "red"], ["#ffffff", "white"], ["#2d8cff", "blue"], ["#3dff6a", "green"], ["#ffab1f", "amber"]];
+  const MODE_NAMES = ["HEART", "WATER", "LOVE", "SAND", "PONG", "MAZE"];
+  const MODE_HINTS = ["Heartbeat.", "Turn it: the water follows gravity.", "The letters L, O, V, E.",
+    "Sand piles up to mid level, then drains out.", "Tilt left or right to move the bottom paddle. First to 5 wins.",
+    "Turn it to roll the blinking ball out through the gap at the top right."];
+  const HEART = ["heartbeat", "crumbling", "reassembling"];
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+
+  const canvas = $("view"), ctx = canvas.getContext("2d");
+  const state = { roll: 0, pitch: 0, motion: false, flip: store.get("kc-flip") === "1", raw: [0, 20.8],
+                  lastMotionAt: 0, color: Math.min(+(store.get("kc-color") || 0), COLORS.length - 1) };
+  let wasm = null, fb = null, simMs = 0, lastT = 0, savedFlash = "";
+
+  // ---- UI wiring ------------------------------------------------------------------------
+  COLORS.forEach(([hex, name], i) => {
+    const b = document.createElement("button");
+    b.className = "swatch"; b.style.background = hex; b.title = name; b.setAttribute("aria-label", name + " LEDs");
+    b.onclick = () => { state.color = i; store.set("kc-color", String(i)); paintSwatches(); };
+    $("swatches").appendChild(b);
+  });
+  function paintSwatches() { [...$("swatches").children].forEach((b, i) => b.classList.toggle("on", i === state.color)); }
+  paintSwatches();
+
+  function setRoll(v) { state.roll = ((v + 540) % 360) - 180; $("roll").value = Math.round(state.roll); $("rollVal").textContent = Math.round(state.roll) + "°"; }
+  function setPitch(v) { state.pitch = Math.max(0, Math.min(90, v)); $("pitch").value = Math.round(state.pitch); $("pitchVal").textContent = Math.round(state.pitch) + "°"; }
+  $("roll").oninput = e => setRoll(+e.target.value);
+  $("pitch").oninput = e => setPitch(+e.target.value);
+  $("shakeBtn").onclick = () => wasm && wasm.web_shake();
+  $("buttonBtn").onclick = () => wasm && wasm.web_button();
+  $("uprightBtn").onclick = () => { setRoll(0); setPitch(0); };
+  $("powerBtn").onclick = () => powerOn();
+  $("accelChk").onchange = () => powerOn();
+  $("flipBtn").onclick = () => { state.flip = !state.flip; store.set("kc-flip", state.flip ? "1" : "0"); };
+
+  const held = new Set();
+  addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" && e.target.type === "range") return;
+    if (e.code === "Space") { e.preventDefault(); if (!e.repeat && wasm) wasm.web_shake(); }
+    else if (e.key === "b" || e.key === "B") { if (!e.repeat && wasm) wasm.web_button(); }
+    else if (e.key === "0") { setRoll(0); setPitch(0); }
+    else if (e.key.startsWith("Arrow")) { e.preventDefault(); held.add(e.key); }
+  });
+  addEventListener("keyup", e => held.delete(e.key));
+  addEventListener("blur", () => held.clear());
+
+  // drag to turn: angle of the pointer around the canvas centre
+  let drag = null;
+  canvas.addEventListener("pointerdown", e => {
+    const r = canvas.getBoundingClientRect();
+    drag = { a0: Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2), roll0: state.roll };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!drag || state.motion) return;
+    const r = canvas.getBoundingClientRect();
+    const a = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);
+    let d = (a - drag.a0) * 180 / Math.PI;
+    d = ((d + 540) % 360) - 180;
+    setRoll(drag.roll0 + d);
+  });
+  canvas.addEventListener("pointerup", () => { drag = null; });
+  canvas.addEventListener("pointercancel", () => { drag = null; });
+
+  // ---- phone motion -----------------------------------------------------------------------
+  function onMotion(e) {
+    const g = e.accelerationIncludingGravity;
+    if (!g || g.x == null) return;
+    const s = state.flip ? -1 : 1, k = 20.8 / 9.81;
+    // W3C: upright portrait gives y = +9.81. Firmware raw: y = +20.8 upright, x > 0 = water flows right.
+    state.raw = [-s * g.x * k, s * g.y * k];
+    state.lastMotionAt = performance.now();
+  }
+  $("motionBtn").onclick = async () => {
+    const status = $("motionStatus");
+    if (state.motion) {
+      state.motion = false; removeEventListener("devicemotion", onMotion);
+      $("motionBtn").textContent = "Use phone motion"; $("flipBtn").hidden = true;
+      status.textContent = "Back to the on-screen controls."; return;
+    }
+    // iOS needs this call inside the click itself, before anything is awaited.
+    const iosAsk = (typeof DeviceMotionEvent !== "undefined" && DeviceMotionEvent.requestPermission)
+      ? DeviceMotionEvent.requestPermission().catch(() => "denied") : Promise.resolve("granted");
+    try {
+      const perms = window.claude && window.claude.use ? await window.claude.use("permissions") : null;
+      if (perms) {
+        let st = await perms.state("motion");
+        if (st === "prompt") st = (await perms.request(["motion"])).motion;   // allowing reloads the page
+        if (st === "denied") { status.textContent = "Motion access was declined. You can allow it from this page's Permissions menu."; return; }
+        if (st === "unavailable") { status.textContent = "Motion is not available in this view. Open the page in a phone browser."; return; }
+      }
+    } catch (e) { /* no platform permissions here: rely on the browser */ }
+    if ((await iosAsk) !== "granted") { status.textContent = "The phone refused motion access."; return; }
+    addEventListener("devicemotion", onMotion);
+    status.textContent = "Waiting for the motion sensor…";
+    const t0 = performance.now();
+    setTimeout(() => {
+      if (state.lastMotionAt > t0) {
+        state.motion = true; $("motionBtn").textContent = "Stop phone motion"; $("flipBtn").hidden = false;
+        status.textContent = "Tilt and shake the phone. If the water goes the wrong way, flip the axes. Lock the screen in portrait.";
+      } else {
+        removeEventListener("devicemotion", onMotion);
+        status.textContent = "No motion data here (desktop, or the sensor is blocked). Use the controls above.";
+      }
+    }, 1000);
+  };
+
+  // ---- simulation ---------------------------------------------------------------------------
+  function powerOn() {
+    if (!wasm) return;
+    wasm.web_power_on($("accelChk").checked ? 1 : 0);
+    const saved = store.get("kc-flash");
+    if (saved) { const w = saved.split(",").map(Number); if (w.length === 3) wasm.web_load_flash(w[0] >>> 0, w[1] >>> 0, w[2] >>> 0); }
+    simMs = wasm.web_now();
+  }
+
+  function saveFlash() {
+    if (!wasm.web_nvm_valid()) return;
+    const s = [0, 1, 2].map(i => wasm.web_nvm(i) >>> 0).join(",");
+    if (s !== savedFlash) { savedFlash = s; store.set("kc-flash", s); }
+  }
+
+  function updatePanel() {
+    const mode = wasm.web_mode(), sleeping = wasm.web_sleeping(), err = wasm.web_error();
+    for (const m of [0, 1, 2, 3, 4, 5]) $("m" + m).classList.toggle("on", m === mode && !sleeping && !err);
+    $("modeHint").textContent = err ? "" : MODE_HINTS[mode];
+    const limit = wasm.web_idle_limit_ms() + 1;
+    const idle = sleeping ? limit : Math.min(limit, wasm.web_idle_ms());
+    const bar = $("idleBar");
+    bar.style.width = (idle / limit * 100) + "%";
+    bar.style.backgroundColor = idle > 0.7 * limit ? "var(--warn)" : "var(--ok)";
+    let text;
+    if (err) text = "ERR: no accelerometer";
+    else if (sleeping) text = "asleep";
+    else if (mode === 0 && wasm.web_heart_state() !== 0) text = HEART[wasm.web_heart_state()];
+    else text = "sleeps in " + ((limit - idle) / 1000).toFixed(1) + " s";
+    $("idleText").textContent = text;
+    const n = wasm.web_shake_count();
+    [...$("dots").children].forEach((d, i) => d.classList.toggle("on", i < n));
+    $("stageNote").textContent = err ? "Accelerometer missing: the firmware shows ERR and resets every second"
+      : sleeping ? "Sleeping · turn or shake it, or press the button"
+      : state.motion ? "Phone motion · " + MODE_NAMES[mode] : "Drag to turn the key-chain · Space shakes it";
+  }
+
+  // ---- drawing ------------------------------------------------------------------------------
+  function resize() {
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function draw() {
+    resize();
+    const W = canvas.width, H = canvas.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const bodyW = 15 * 26 + 70, bodyH = 16 * 26 + 70;
+    const scale = Math.min(W / (bodyW + 120), H / (bodyH + 170));
+    const shake = wasm ? wasm.web_shaking() * 14 : 0;
+    const roll = state.motion ? 0 : state.roll, pitch = state.motion ? 0 : state.pitch;
+    ctx.translate(W / 2 + shake * scale, H / 2 + 10 * scale);
+    ctx.scale(scale, scale);
+    ctx.rotate(roll * Math.PI / 180);
+    ctx.scale(1, Math.cos(pitch * Math.PI / 180));
+
+    // key ring + body
+    ctx.lineWidth = 9; ctx.strokeStyle = "#9da3ae";
+    ctx.beginPath(); ctx.arc(0, -bodyH / 2 - 28, 21, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#4a4f5a"; roundRect(-bodyW / 2 - 4, -bodyH / 2 - 4, bodyW + 8, bodyH + 8, 34); ctx.fill();
+    ctx.fillStyle = "#121318"; roundRect(-bodyW / 2, -bodyH / 2, bodyW, bodyH, 30); ctx.fill();
+
+    const col = COLORS[state.color][0];
+    for (let x = 0; x < 15; x++) for (let y = 0; y < 16; y++) {
+      const px = (x - 7) * 26, py = (7.5 - y) * 26;
+      const on = fb && fb[x * 16 + y];
+      if (on) {
+        ctx.globalAlpha = 0.22; ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(px, py, 8.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = "#2a2d35";
+        ctx.beginPath(); ctx.arc(px, py, 7.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(t) {
+    const dt = Math.min(100, lastT ? t - lastT : 16);
+    lastT = t;
+    if (wasm) {
+      const rate = 0.12 * dt;
+      if (held.has("ArrowLeft")) setRoll(state.roll - rate);
+      if (held.has("ArrowRight")) setRoll(state.roll + rate);
+      if (held.has("ArrowUp")) setPitch(state.pitch + rate);
+      if (held.has("ArrowDown")) setPitch(state.pitch - rate);
+      if (state.motion) wasm.web_set_raw(state.raw[0], state.raw[1]);
+      else wasm.web_set_tilt(state.roll, state.pitch);
+      simMs += dt;
+      wasm.web_run_until(Math.floor(simMs));
+      fb = new Uint8Array(wasm.memory.buffer, wasm.web_fb(), 240);
+      saveFlash();
+      updatePanel();
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ---- start ----------------------------------------------------------------------------------
+  try {
+    const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
+    WebAssembly.instantiate(bytes, {}).then(({ instance }) => {
+      wasm = instance.exports;
+      powerOn();
+    }).catch(err => { $("stageNote").textContent = "This browser could not start the simulator: " + err.message; });
+  } catch (err) { $("stageNote").textContent = "This browser could not start the simulator: " + err.message; }
+  requestAnimationFrame(frame);
+})();
+</script>

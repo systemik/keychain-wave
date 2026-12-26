@@ -1,0 +1,174 @@
+# Symbols identified in original_firmware_CH32V203C8T6.bin  (see ANALYSIS.md)
+# Code: "0xADDR name"; RAM (>= 0x20000000) names are used to comment loads/stores.
+
+# --- startup / runtime / libgcc ---------------------------------------------------
+0x2B04 handle_reset          # gp/sp, copy .data (flash 0x59AC -> 0x20000000), clear .bss, mtvec, SystemInit, mret -> main
+0x29DE SystemInit            # 72 MHz
+0x2A86 SystemCoreClockUpdate
+0x2098 main
+0x0100 __riscv_save_12
+0x0108 __riscv_save_10
+0x0118 __riscv_save_4
+0x0134 __riscv_save_2
+0x0168 memset
+0x0178 memcpy
+0x3560 __addsf3
+0x3BA4 __subsf3
+0x396E __mulsf3
+0x38F2 __lesf2
+0x3876 __gesf2
+0x3EC6 __fixsfsi
+0x3F22 __floatsisf
+0x3FDC __floatunsisf
+0x4078 __clzsi2              # uses __clz_tab @0x58AC
+# --- IQmath Q8.24 -------------------------------------------------------------------
+0x33FC _IQ24mpy
+0x32F6 _IQ24div
+0x3536 _IQ24div_helper
+0x340C _IQ24sqrt             # table @0x48AC
+0x34B4 _IQ24toF
+# --- WCH SDK ------------------------------------------------------------------------
+0x3262 Delay_Init
+0x3288 Delay_Us
+0x32BE Delay_Ms
+0x32F4 USART_Printf_Init     # empty stub
+0x301A NVIC_PriorityGroupConfig
+0x3020 NVIC_Init
+0x300C IWDG_ReloadCounter
+0x3084 PWR_EnterSTOPMode
+0x3110 PWR_ClearFlag
+0x311E RCC_AHBPeriphClockCmd
+0x3136 RCC_APB2PeriphClockCmd
+0x314E RCC_APB1PeriphClockCmd
+0x3166 RCC_GetFlagStatus
+0x318C RCC_ClearFlag
+0x319C TIM_TimeBaseInit
+0x3206 TIM_Cmd
+0x321A TIM_ITConfig
+0x322C TIM_DMACmd
+0x3230 TIM_SetCounter
+0x3234 TIM_SetCompare1
+0x3238 TIM_SetCompare2
+0x323C TIM_SetCompare3
+0x3240 TIM_SetCompare4
+0x3246 TIM_GetITStatus
+0x325A TIM_ClearITPendingBit
+0x2B92 DMA_DeInit
+0x2C48 DMA_Init
+0x2C80 DMA_Cmd
+0x2C94 DMA_ClearFlag?
+0x2C98 EXTI_Init
+0x2CFA EXTI_GetITStatus
+0x2D18 EXTI_ClearITPendingBit
+0x2D24 FLASH_Unlock
+0x2D3E FLASH_Lock
+0x2D4C FLASH_ClearFlag
+0x2D54 FLASH_GetStatus
+0x2D6A FLASH_WaitForLastOperation
+0x2D8E FLASH_ErasePage
+0x2DCA FLASH_ProgramWord
+0x2E1C GPIO_Init
+0x2F0A GPIO_PinRemapConfig   # called with GPIO_Remap_SWJ_Disable before sleep
+0x2FE0 GPIO_EXTILineConfig
+# --- software I2C + accelerometer (LIS3DH compatible) --------------------------------
+0x018E i2c_start             # SDA=PA3 SCL=PA4
+0x01DA i2c_stop
+0x0226 i2c_read_byte         # a0 = send ACK
+0x02CA i2c_write_byte
+0x0344 accel_read_reg        # (reg, buf, len), auto-increment
+0x03A0 accel_write_reg       # (reg, value)
+0x03C4 accel_clear_int       # read INT1_SRC
+0x03E0 accel_int_ths_run     # INT1_THS=2, DUR=0, clear
+0x03F8 accel_int_config      # CTRL_REG3=0x40, INT1_CFG=0x0A, CTRL_REG2=0x31, CTRL_REG5=0x08
+0x0426 accel_init            # WHO_AM_I==0x33 @0x32/0x30, CTRL_REG4=0x30, CTRL_REG1=0x67
+0x04EC accel_sleep_config    # CTRL_REG1=0x27 (10 Hz), CTRL_REG5=0, INT1_THS=5
+0x0516 accel_read_xyz        # 6 bytes from 0x28, >>6
+0x2034 read_accel            # gx = Q24(0.35*X), gy = Q24(-0.35*Y)
+# --- LOVE mode ------------------------------------------------------------------------
+0x0552 led_clear_all
+0x0576 draw_bitmap           # 15x16, 1 byte/pixel, row 0 = top
+0x05B8 love_draw_letter
+0x05EA love_start
+0x0600 love_tick             # +40 per tick, next letter after 1100
+# --- FLIP fluid (WATER mode) ------------------------------------------------------------
+0x064A flip_init
+0x0840 flip_integrate        # (gx, gy) dt=0.016, wall bounce -0.9
+0x093C flip_push_apart       # (iterations)
+0x0C90 flip_update_density
+0x0E56 flip_transfer_to_grid
+0x1224 flip_solve_incompressibility  # (iterations) over-relaxation 1.9
+0x138C flip_transfer_to_particles    # flip ratio 0.9
+0x1742 flip_render
+# --- LED matrix (charlieplex, TIM1 + 5 DMA channels) ---------------------------------------
+0x179E dma_channel_setup     # (channel, periph addr, mem addr): 16 words, circular
+0x17F6 matrix_dma_disable
+0x1886 led_set_pixel         # (idx, on): LED_MAP -> cfg images + ccr3 compensation
+0x1972 matrix_init
+0x1B5A matrix_start
+0x1C00 matrix_off
+0x1D90 led_clear_all2
+# --- modes / motion / power -----------------------------------------------------------------
+0x1C94 activity_reset
+0x1CBA load_mode             # flash 0x0800FC00: magic 0x464C4950, mode, ~mode; default 1
+0x1CEC heart_particles_init  # from BMP_HEART_SMALL, max 120 particles
+0x1DB6 heart_render_particles
+0x1E3A next_mode             # HEART->WATER->LOVE->HEART, save to flash
+0x1F2A exti_wake_config      # PA7 -> EXTI7 rising, IRQ 39
+0x1F9A gpio_all_lowpower     # all ports input pull-up
+0x1FDE goto_sleep            # SWD off, LEDs off, accel sleep cfg, STOP, then system reset
+
+# --- data (not code) ------------------------------------------------------------------------
+# 0x40B0 BMP_LETTER_E, 0x41A0 BMP_LETTER_V, 0x4290 BMP_LETTER_O, 0x4380 BMP_LETTER_L (15x16, 1 B/px)
+# 0x4470 LED_MAP u16[240] (permutation 0..239)
+# 0x4650 BMP_ERR (15x7), 0x46BC BMP_HEART_BIG, 0x47AC BMP_HEART_SMALL
+# 0x48AC IQmath sqrt table, 0x58AC __clz_tab, 0x59AC .data image
+
+# --- RAM ------------------------------------------------------------------------------------
+0x20000000 g_cfg_hi
+0x20000040 g_cfg_lo
+0x20000080 g_i2c_addr
+0x20000084 g_mode
+0x20000088 g_SystemCoreClock
+0x20000090 g_f_0_5
+0x20000094 g_f_0_35
+0x20000098 g_f_2pow24
+0x2000009C g_f_0_6
+0x200000A0 g_f_0_008
+0x200000A4 g_f_0_055
+0x200000A8 g_f_0_035
+0x200000AC g_f_14
+0x200000B0 g_f_0_7
+0x200000B4 g_f_0_12
+0x200000B8 g_f_0_38
+0x200000BC g_love_timer
+0x200000C0 g_love_letter
+0x200000C4 g_flip_maxY
+0x200000C8 g_flip_maxX
+0x200000CC g_flip_restDensity
+0x200000D0 g_flip_invSpacing
+0x200000D4 g_led_nocomp
+0x200000D8 g_wfi_count
+0x200000DC g_prev_ms
+0x200000E0 g_fx_state
+0x200000E4 g_heart_frame
+0x200000E8 g_fx_count
+0x200000EA g_matrix_reinit
+0x200000EB g_exti_flag
+0x200000EC g_shake_dy
+0x200000F0 g_shake_dx
+0x200000F4 g_shake_count
+0x200000F8 g_shake_last
+0x200000FC g_shake_start
+0x20000100 g_shake_lockout_until
+0x20000104 g_post_shake
+0x20000108 g_fx_timer
+0x2000010C g_last_activity_ms
+0x20000110 g_idle_ms
+0x20000114 g_moving_ms
+0x20000118 g_ref_gy
+0x2000011C g_ref_gx
+0x20000120 g_last_gy
+0x20000124 g_last_gx
+0x20000128 g_millis
+0x2000012C g_idle_ms_copy
+0x20000134 g_nvic_prio_group

@@ -1,0 +1,35 @@
+# Build output. sim/web/keychain_sim.html is generated too, but kept: it opens without building.
+/build/
+.pio/
+/tools/wlink-iap/wlink-iap
+a.out
+*.o
+*.obj
+*.pdb
+*.dSYM/
+
+# Python
+.venv*/
+__pycache__/
+*.py[cod]
+
+# Downloads: wlink (see README.md), SDL2 (sim/pc/build_windows.ps1)
+/tools/wlink/
+/sim/pc/third_party/
+
+# Desktop simulator's saved scene
+keychain_sim_flash.bin
+
+# Flash dumps, including the factory firmware: it belongs to its manufacturer, do not publish it
+/*.bin
+/firmware/*.bin
+
+# Local settings, editors and OS
+.claude/settings.local.json
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
