@@ -4,6 +4,17 @@ New firmware for a small LED key-chain: a 15 × 16 LED matrix, an accelerometer 
 microcontroller. The board's original firmware was reverse engineered, rewritten in portable C and extended with
 new scenes and an easier shake gesture.
 
+<img src="images/keychain-model.jpg" alt="The small LED key-chain, showing a wave; insets show its heart and L, O, V, E screens" width="480">
+
+*The supported key-chain, in the seller's product picture.*
+
+## Which key-chain is this for?
+
+This firmware is for the **small model** shown above, which can be bought on AliExpress.
+
+**Do not flash it on the big model:** that one has a different chip and needs a different custom firmware, which is in
+a separate repository.
+
 ### ▶ [Try it in your browser](https://systemik.github.io/keychain-wave/)
 
 It runs the same C code as the board, compiled to WebAssembly. On a phone, press **Use phone motion**, then tilt and
@@ -56,7 +67,8 @@ wakes it in the same scene. An "ERR" screen means that the accelerometer does no
 
 To flash it you need a **WCH-Link** probe, and pogo pins or soldered wires to reach the pads.
 
-**Check that your board matches before flashing.** Similar-looking key-chains may use another chip or wiring. Make a
+**Check that your board matches before flashing.** The [big model](#which-key-chain-is-this-for) has a different
+chip, and other similar-looking key-chains may differ too. Make a
 [backup](#back-up-your-board) first.
 
 ## Setup
@@ -236,5 +248,5 @@ above and the disclaimer below.
 ## Disclaimer
 
 This is an independent hobby project, not affiliated with the key-chain's manufacturer or with WCH. The disassembly
-of the factory firmware and the data extracted from it belong to their authors, and the probe firmware in
+of the factory firmware and the data extracted from it belong to their authors, the product picture belongs to its seller, and the probe firmware in
 `tools/wlink-iap/firmwares/` belongs to WCH. They are included for repair and study only. Flashing is at your own risk.
